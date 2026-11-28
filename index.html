@@ -32,7 +32,7 @@
 <section class="tab active" id="tab-hoy">
 
   <div class="hero" id="hero">
-    <div class="empty">Cargando el clima de Tampico…</div>
+    <div class="empty">Buscando tu ubicación y el clima…</div>
   </div>
 
   <div class="card">
@@ -697,9 +697,47 @@ function showTab(name){
 }
 
 /* =========================================================
-   Clima de Tampico (Open-Meteo, sin llave)
+   Clima según tu ubicación (Open-Meteo, sin llave)
+   Pide la ubicación del teléfono; si no la das o falla, usa la última conocida o Tampico.
    ========================================================= */
-const LAT = 22.2331, LON = -97.8611;
+const LUGAR_BASE = { lat: 22.2331, lon: -97.8611, nombre: 'Tampico', propio: false };
+let lugar = jsonGet('torre-lugar', LUGAR_BASE);
+let ubicacionNegada = false;
+
+function pedirPosicion(){
+  return new Promise((ok, mal) => {
+    if(!navigator.geolocation) return mal(new Error('sin geolocalización'));
+    const corte = setTimeout(() => mal(new Error('tiempo')), 12000);   // por si el aviso de permiso se queda abierto
+    navigator.geolocation.getCurrentPosition(
+      p => { clearTimeout(corte); ok(p.coords); },
+      e => { clearTimeout(corte); if(e.code === 1) ubicacionNegada = true; mal(e); },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 30 * 60 * 1000 });   // precisión de ciudad basta y gasta menos batería
+  });
+}
+async function nombreDelLugar(lat, lon){
+  try{
+    const r = await fetch('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=' + lat + '&longitude=' + lon + '&localityLanguage=es');
+    if(!r.ok) return null;
+    const d = await r.json();
+    return d.city || d.locality || d.principalSubdivision || null;
+  }catch(e){ return null; }
+}
+async function actualizarUbicacion(){
+  try{
+    const c = await pedirPosicion();
+    ubicacionNegada = false;
+    // redondeado a ~1 km: suficiente para el clima y no manda tu ubicación exacta a nadie
+    const lat = Math.round(c.latitude * 100) / 100, lon = Math.round(c.longitude * 100) / 100;
+    const mismo = lugar.propio && Math.abs(lugar.lat - lat) < .05 && Math.abs(lugar.lon - lon) < .05;
+    const nombre = mismo ? lugar.nombre : (await nombreDelLugar(lat, lon)) || 'Tu ubicación';
+    lugar = { lat, lon, nombre, propio: true };
+    jsonSet('torre-lugar', lugar);
+  }catch(e){ /* sin permiso o sin señal: se queda el último lugar conocido */ }
+  ponerNombreLugar();
+}
+function ponerNombreLugar(){
+  $('eyebrow').textContent = 'Torre vertical · ' + slots.length + ' huecos · ' + lugar.nombre;
+}
 let clima = jsonGet('torre-clima', null);
 let climaManual = jsonGet('torre-clima-manual', null);
 let climaError = false;
@@ -708,15 +746,16 @@ const WCODES = {0:'Despejado',1:'Mayormente despejado',2:'Parcialmente nublado',
   51:'Llovizna',53:'Llovizna',55:'Llovizna',61:'Lluvia ligera',63:'Lluvia',65:'Lluvia fuerte',80:'Chubascos',81:'Chubascos',82:'Chubascos fuertes',95:'Tormenta',96:'Tormenta',99:'Tormenta'};
 
 async function cargarClima(){
+  await actualizarUbicacion();
   try{
-    const url = 'https://api.open-meteo.com/v1/forecast?latitude='+LAT+'&longitude='+LON+
+    const url = 'https://api.open-meteo.com/v1/forecast?latitude='+lugar.lat+'&longitude='+lugar.lon+
       '&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m'+
       '&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max,wind_speed_10m_max'+
-      '&timezone=America%2FMexico_City&forecast_days=3';
+      '&timezone=auto&forecast_days=3';
     const r = await fetch(url, { cache:'no-store' });
     if(!r.ok) throw new Error('http');
     const d = await r.json();
-    clima = { ts:Date.now(), cur:d.current, daily:d.daily };
+    clima = { ts:Date.now(), cur:d.current, daily:d.daily, lugar:lugar.nombre };
     jsonSet('torre-clima', clima);
     climaError = false;
   }catch(e){
@@ -761,7 +800,7 @@ function renderHero(c){
     hero.classList.remove('lluvia', 'calor');
     hero.innerHTML = `
       <h2 style="font-size:18px;">Sin conexión al clima</h2>
-      <p class="note">No pude traer el clima de Tampico. Métele a mano la temperatura máxima y la humedad de hoy (de tu app del clima) y te doy las recomendaciones igual.</p>
+      <p class="note">No pude traer el clima de ${esc(lugar.nombre)}. Métele a mano la temperatura máxima y la humedad de hoy (de tu app del clima) y te doy las recomendaciones igual.</p>
       <div class="manual">
         <div><label for="mTemp">Temp. máx. (°C)</label><input type="number" id="mTemp" placeholder="34"></div>
         <div><label for="mHum">Humedad (%)</label><input type="number" id="mHum" placeholder="75"></div>
@@ -783,6 +822,7 @@ function renderHero(c){
         <div class="eyebrow">${esc(fechaBonita())}</div>
         <div class="temp">${tempGrande}°</div>
         <div class="desc">${esc(desc)} · ${esc(fuente)}</div>
+        <div class="desc lugar">📍 ${esc((clima && clima.lugar) || lugar.nombre)}${ubicacionNegada ? ' · sin permiso de ubicación' : (lugar.propio ? '' : ' · ubicación predeterminada')}</div>
       </div>
       <button class="refresh" onclick="cargarClima()" aria-label="Actualizar clima">🔄</button>
     </div>
@@ -1093,7 +1133,7 @@ function renderTower(){
     .map(p => `<span><i style="background:${PLANTAS[p].color}"></i>${esc(PLANTAS[p].nombre)} · ${cuenta[p]}</span>`).join('')
     + (vacios ? `<span><i style="background:#9A9C90"></i>Vacíos · ${vacios}</span>` : '');
   $('nHuecos').textContent = slots.length;
-  $('eyebrow').textContent = 'Torre vertical · ' + slots.length + ' huecos · Tampico';
+  ponerNombreLugar();
 }
 
 function cambiarHuecos(delta){
@@ -1140,7 +1180,7 @@ function opcionesPlantas(sel){
 function avisoPlanta(id){
   if(!id || !PLANTAS[id]) return 'Hueco vacío: no cuenta para cosechas ni recordatorios.';
   const p = PLANTAS[id];
-  return `En torre: <b>${esc(p.torre)}</b> · Calor de Tampico: <b>${esc(p.calor)}</b>. ${esc(TORRE_TXT[p.torre])}.`;
+  return `En torre: <b>${esc(p.torre)}</b> · Aguante al calor: <b>${esc(p.calor)}</b>. ${esc(TORRE_TXT[p.torre])}.`;
 }
 function onPlantaChange(){
   const id = $('sPlanta').value;
@@ -1355,7 +1395,7 @@ function fichaHTML(id){
       <div class="foto-wrap" data-id="${id}"></div>
       <div class="kv">
         <div class="k">En la torre</div><div class="v">${esc(TORRE_TXT[p.torre])}</div>
-        <div class="k">Calor de Tampico</div><div class="v">${esc(p.calor)}</div>
+        <div class="k">Aguante al calor</div><div class="v">${esc(p.calor)}</div>
         <div class="k">Nutrientes</div><div class="v">${p.fruto ? 'Grupo fruto (sube a floración)' : 'Grupo hoja / hierba'}</div>
         <div class="k">pH ideal</div><div class="v">${esc(p.ph)}</div>
         <div class="k">ppm</div><div class="v">${esc(p.ppm)}</div>
@@ -1470,7 +1510,7 @@ async function preguntarIA(){
   });
   const plantasTxt = Object.keys(resumen).map(n => `${n}: ${resumen[n].length} huecos (edades: ${[...new Set(resumen[n])].join(', ')})`).join('; ');
   const c = climaEfectivo();
-  const climaTxt = c ? `Clima hoy en Tampico: máx ${c.tMax}°C, humedad ${c.hum}%` + (c.rainP != null ? `, lluvia ${c.rainP}%` : '') + (c.uv != null ? `, UV ${c.uv}` : '') + '.' : 'Sin datos de clima.';
+  const climaTxt = c ? `Clima hoy en ${lugar.nombre}: máx ${c.tMax}°C, humedad ${c.hum}%` + (c.rainP != null ? `, lluvia ${c.rainP}%` : '') + (c.uv != null ? `, UV ${c.uv}` : '') + '.' : 'Sin datos de clima.';
   const iso = fechaAgua();
   const aguaTxt = iso ? `El agua de la cubeta lleva ${Math.floor((Date.now() - new Date(iso).getTime())/86400000)} días (ciclo de ${CICLO_DIAS}).` : '';
 
@@ -1487,7 +1527,7 @@ async function preguntarIA(){
       body: JSON.stringify({
         model:'claude-sonnet-5-5',
         max_tokens:600,
-        system:'Eres un guía de hidroponía para un principiante en Tampico, Tamaulipas (calor y humedad altos). Responde en español, claro, corto y práctico. No inventes dosis exactas de fertilizante; si no estás seguro, dilo.',
+        system:'Eres un guía de hidroponía para un principiante en ' + lugar.nombre + '. Toma en cuenta el clima que te paso. Responde en español, claro, corto y práctico. No inventes dosis exactas de fertilizante; si no estás seguro, dilo.',
         messages:[{ role:'user', content:`Mi torre vertical hidropónica de ${slots.length} huecos: ${plantasTxt}. ${climaTxt} ${aguaTxt}\n\nPregunta: ${pregunta}` }]
       })
     });
