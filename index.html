@@ -50,6 +50,7 @@
     <div id="proximas"></div>
   </div>
 
+  <hr class="greca" aria-hidden="true">
   <div class="card">
     <details class="fold">
       <summary>Preguntarle a una IA (opcional)</summary>
@@ -75,6 +76,7 @@
     <div class="legend" id="legend"></div>
   </div>
 
+  <hr class="greca" aria-hidden="true">
   <div class="card">
     <h2>Tamaño de la torre</h2>
     <div class="stepper">
@@ -153,6 +155,7 @@
 
   <div id="fichas"></div>
 
+  <hr class="greca" aria-hidden="true">
   <div class="card">
     <details class="fold">
       <summary>Mejor no las pongas en la torre</summary>
@@ -180,6 +183,7 @@
     <div id="cuentaBody"><p class="note" style="margin:0;">Para sincronizar entre dispositivos necesitas internet. Si ves esto sin cambiar, la conexión con Firebase no cargó.</p></div>
   </div>
 
+  <hr class="greca" aria-hidden="true">
   <div class="card">
     <h2>Nueva entrada</h2>
     <label for="logDate">Fecha</label>
@@ -227,7 +231,7 @@
 </div></nav>
 
 <div class="sheet-bg" id="sheetBg" onclick="cerrarSlot()"></div>
-<div class="sheet" id="sheet"><div id="sheetBody"></div></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="sheet-grip" aria-hidden="true"></div><div id="sheetBody"></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
 <script>
@@ -413,6 +417,8 @@ function estadoSlot(s){
 const REDUCIR = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 function GS(){ return (!REDUCIR && typeof gsap !== 'undefined') ? gsap : null; }
 function intenta(fn){ try{ fn(); }catch(e){ /* una animación nunca debe romper la app */ } }
+/* Vibración corta de confirmación (Android; iPhone/Safari no la soporta y simplemente no hace nada) */
+function vibrar(patron){ try{ if(navigator.vibrate) navigator.vibrate(patron); }catch(e){} }
 
 const HOJA = 'M0 0 C5 -10 17 -10 22 0 C17 8 5 8 0 0Z';
 function engranajeSVG(){
@@ -439,7 +445,7 @@ function vinaTorre(alto){
   while(y > 40){
     const ny = y - 23, nx = i % 2 ? 130 : 150;
     d += ` Q${i % 2 ? 152 : 128} ${y - 11} ${nx} ${ny}`;
-    leaves += `<path class="leaf" d="${HOJA}" transform="translate(${nx} ${ny}) rotate(${i % 2 ? -110 : -70}) scale(.7)" fill="#63D230" stroke="#10140F" stroke-width="2.4"/>`;
+    leaves += `<g class="brote" style="--d:${120 + paso(i, 30, .85)}ms"><path class="leaf" d="${HOJA}" transform="translate(${nx} ${ny}) rotate(${i % 2 ? -110 : -70}) scale(.7)" fill="#63D230" stroke="#10140F" stroke-width="2.4"/></g>`;
     y = ny; i++;
   }
   return `<path class="vtrunk" d="${d}" fill="none" stroke="#63D230" stroke-width="3.5" stroke-linecap="round"/>` + leaves;
@@ -450,10 +456,10 @@ function vinaMast(){
   for(let k = 1; k < pts.length; k++){
     const [px, py] = pts[k - 1], [x, y] = pts[k];
     d += ` Q${k % 2 ? px - 26 : px + 26} ${(py + y) / 2} ${x} ${y}`;
-    leaves += `<path class="leaf" d="${HOJA}" transform="translate(${x} ${y}) rotate(${k % 2 ? -150 : -30})" fill="#63D230" stroke="#10140F" stroke-width="2.2"/>`;
+    leaves += `<g class="brote" style="--d:${60 + paso(k - 1, 45, .8)}ms"><path class="leaf" d="${HOJA}" transform="translate(${x} ${y}) rotate(${k % 2 ? -150 : -30})" fill="#63D230" stroke="#10140F" stroke-width="2.2"/></g>`;
   }
-  leaves += aveOtomi(118, 150, .9);
-  const flor = florOtomi(176, 40);
+  leaves += `<g class="brote" style="--d:120ms; --t:240ms">${aveOtomi(118, 150, .9)}</g>`;
+  const flor = `<g class="brote abre" style="--d:230ms; --t:260ms">${florOtomi(176, 40)}</g>`;
   return `<path class="vtrunk" d="${d}" fill="none" stroke="#10140F" stroke-width="5" stroke-linecap="round"/>` + leaves + flor;
 }
 
@@ -467,7 +473,7 @@ function florOtomi(x, y){
   return s + '</g>';
 }
 function aveOtomi(x, y, e){
-  return `<g class="ave" transform="translate(${x} ${y}) scale(${e})" stroke="#10140F" stroke-width="2" stroke-linejoin="round">
+  return `<g transform="translate(${x} ${y}) scale(${e})"><g class="ave" stroke="#10140F" stroke-width="2" stroke-linejoin="round">
     <path d="M6 22 L-10 14 M6 24 L-12 24 M7 26 L-10 34" fill="none" stroke-linecap="round" stroke-width="3"/>
     <path d="M8 14 L-6 6 L-2 18Z" fill="#F0A31B"/><path d="M8 18 L-8 18 L0 28Z" fill="#12A5A0"/>
     <ellipse cx="16" cy="20" rx="14" ry="10" fill="#D6336C"/>
@@ -476,7 +482,7 @@ function aveOtomi(x, y, e){
     <circle cx="32" cy="10" r="7" fill="#F0A31B"/><path d="M38 9 L46 12 L38 14Z" fill="#10140F"/>
     <circle cx="33" cy="9" r="1.6" fill="#10140F" stroke="none"/>
     <path d="M28 4 L26 -3 M32 3 L32 -5 M36 4 L38 -3" fill="none" stroke-linecap="round" stroke="#D6336C" stroke-width="2.6"/>
-    <path d="M12 30 L12 36 M20 30 L20 36" fill="none" stroke-linecap="round"/></g>`;
+    <path d="M12 30 L12 36 M20 30 L20 36" fill="none" stroke-linecap="round"/></g></g>`;
 }
 function solSVG(){
   let s = '<svg viewBox="0 0 100 100" aria-hidden="true" stroke="#10140F" stroke-width="2" stroke-linejoin="round">';
@@ -490,8 +496,8 @@ function solSVG(){
 /* Tenango: figuras planas de un solo color sobre manta, en espejo.
    Plantas de la milpa y del monte: maíz al centro (árbol de la vida), nopal, maguey, cempasúchil y aves. */
 const C_MANTA = '#FFFBF0', C_NOPAL = '#4E8F3A', C_MAIZ = '#FFD23F', C_CEMPA = '#F26A1B', C_ROSA = '#D6336C', C_TURQ = '#12A5A0', C_AMBAR = '#F0A31B';
-function maizTen(x, y){
-  let s = `<g transform="translate(${x} ${y})"><g class="fig"><path d="M-2 0V-84H2V0Z" fill="${C_NOPAL}"/>`;
+function maizTen(x, y, d = 0){
+  let s = `<g transform="translate(${x} ${y})"><g class="fig" style="--d:${d}ms"><path d="M-2 0V-84H2V0Z" fill="${C_NOPAL}"/>`;
   [-20, -44, -66].forEach(h => [1, -1].forEach(k => {
     s += `<path d="M0 ${h} C${k*14} ${h-14} ${k*30} ${h-12} ${k*40} ${h+2} C${k*28} ${h-4} ${k*14} ${h-2} 0 ${h+6}Z" fill="${C_NOPAL}"/>`;
   }));
@@ -504,8 +510,8 @@ function maizTen(x, y){
   s += `<path d="M0 -106V-114M-4 -105L-7 -112M4 -105L7 -112" stroke="${C_AMBAR}" stroke-width="2.2" stroke-linecap="round"/>`;
   return s + '</g></g>';
 }
-function nopalTen(x, y){
-  return `<g transform="translate(${x} ${y})"><g class="fig">
+function nopalTen(x, y, d = 0){
+  return `<g transform="translate(${x} ${y})"><g class="fig" style="--d:${d}ms">
     <ellipse cx="0" cy="-17" rx="11" ry="17" fill="${C_NOPAL}"/>
     <ellipse cx="-11" cy="-40" rx="8" ry="12" transform="rotate(-28 -11 -40)" fill="${C_NOPAL}"/>
     <ellipse cx="11" cy="-42" rx="7.5" ry="11" transform="rotate(26 11 -42)" fill="${C_NOPAL}"/>
@@ -514,21 +520,21 @@ function nopalTen(x, y){
     <ellipse cx="-16" cy="-52" rx="3" ry="4" fill="${C_ROSA}"/><ellipse cx="15" cy="-53" rx="3" ry="4" fill="${C_ROSA}"/><ellipse cx="-6" cy="-51" rx="2.6" ry="3.4" fill="${C_ROSA}"/>
   </g></g>`;
 }
-function magueyTen(x, y){
-  let s = `<g transform="translate(${x} ${y})"><g class="fig">`;
+function magueyTen(x, y, d = 0){
+  let s = `<g transform="translate(${x} ${y})"><g class="fig" style="--d:${d}ms">`;
   [-64, -40, -18, 0, 18, 40, 64].forEach(a => {
     s += `<path d="M-4.5 0 Q-3 -18 0 ${a === 0 ? -44 : -36} Q3 -18 4.5 0Z" transform="rotate(${a})" fill="${C_TURQ}"/>`;
   });
   return s + '</g></g>';
 }
-function cempaTen(x, y, r){
-  let s = `<g transform="translate(${x} ${y})"><g class="fig">`;
+function cempaTen(x, y, r, d = 0){
+  let s = `<g transform="translate(${x} ${y})"><g class="fig" style="--d:${d}ms">`;
   for(let k = 0; k < 12; k++) s += `<circle cx="0" cy="${(-r * .68).toFixed(1)}" r="${(r * .42).toFixed(1)}" transform="rotate(${k * 30})" fill="${C_CEMPA}"/>`;
   for(let k = 0; k < 8; k++) s += `<circle cx="0" cy="${(-r * .36).toFixed(1)}" r="${(r * .3).toFixed(1)}" transform="rotate(${k * 45 + 22})" fill="${C_MAIZ}"/>`;
   return s + `<circle r="${(r * .2).toFixed(1)}" fill="${C_ROSA}"/></g></g>`;
 }
-function aveTen(x, y, c){
-  return `<g transform="translate(${x} ${y})"><g class="fig">
+function aveTen(x, y, c, d = 0){
+  return `<g transform="translate(${x} ${y})"><g class="fig" style="--d:${d}ms">
     <path d="M-12 -18 L-28 -30 L-24 -18 L-30 -8Z" fill="${c}"/>
     <ellipse cx="0" cy="-18" rx="15" ry="10" fill="${c}"/>
     <circle cx="12" cy="-29" r="6.5" fill="${c}"/>
@@ -538,10 +544,32 @@ function aveTen(x, y, c){
     <path d="M-8 -20 Q0 -28 8 -20 M-6 -15 Q0 -21 6 -15" fill="none" stroke="${C_MANTA}" stroke-width="1.6" stroke-linecap="round"/>
   </g></g>`;
 }
+/* Animalitos de tenango para estados vacíos: silueta de un color, puntadas de manta y dos brotes de suelo */
+function animalito(tipo){
+  const brotes = `<path d="M6 56 C4 50 2 48 0 47 C3 46 5 48 6 52 C7 47 10 45 13 46 C10 48 8 51 7 56Z" fill="${C_NOPAL}"/>
+    <path d="M74 56 C72 51 70 49 68 48 C71 47 73 49 74 52 C75 48 78 46 80 47 C78 49 76 52 75 56Z" fill="${C_NOPAL}"/>`;
+  let a = '';
+  if(tipo === 'venado') a = `<g fill="${C_CEMPA}">
+      <rect x="22" y="38" width="3" height="18" rx="1"/><rect x="28" y="39" width="3" height="17" rx="1"/><rect x="47" y="38" width="3" height="18" rx="1"/><rect x="53" y="38" width="3" height="18" rx="1"/>
+      <ellipse cx="38" cy="34" rx="20" ry="10"/><path d="M48 30 L57 13 L64 16 L58 36Z"/>
+      <ellipse cx="63" cy="15" rx="7" ry="5"/><path d="M66 12 L75 16 L66 19Z"/><path d="M58 11 L53 5 L61 8Z"/><path d="M19 30 L12 25 L16 35Z"/></g>
+    <path d="M61 10 L58 1 M59 5 L54 2 M64 10 L67 1 M66 5 L71 3" fill="none" stroke="${C_CEMPA}" stroke-width="2.2" stroke-linecap="round"/>
+    <g fill="${C_MANTA}"><circle cx="64" cy="14" r="1.3"/><circle cx="29" cy="30" r="1.6"/><circle cx="37" cy="28" r="1.6"/><circle cx="45" cy="32" r="1.6"/><circle cx="33" cy="37" r="1.6"/><circle cx="41" cy="38" r="1.6"/></g>`;
+  else if(tipo === 'conejo') a = `<g fill="${C_TURQ}">
+      <ellipse cx="36" cy="42" rx="18" ry="12"/><circle cx="55" cy="32" r="9"/>
+      <ellipse cx="50" cy="15" rx="3.6" ry="11" transform="rotate(-14 50 15)"/><ellipse cx="58" cy="15" rx="3.6" ry="11" transform="rotate(12 58 15)"/>
+      <circle cx="17" cy="39" r="5"/><ellipse cx="48" cy="54" rx="6" ry="2.6"/><ellipse cx="26" cy="54" rx="9" ry="3"/></g>
+    <circle cx="58" cy="30" r="1.5" fill="${C_MANTA}"/><circle cx="63.5" cy="34" r="1.3" fill="${C_ROSA}"/>
+    <path d="M50 8 L50 20 M58 8 L58 20 M26 40 Q36 32 46 40 M28 46 Q36 40 44 46" fill="none" stroke="${C_MANTA}" stroke-width="1.5" stroke-linecap="round"/>`;
+  else a = `<g transform="translate(30 56) scale(1.15)">${aveTen(0, 0, C_ROSA).replace(/<g class="fig"[^>]*>/, '<g>')}</g>`;
+  return `<svg class="animalito" viewBox="0 0 80 60" aria-hidden="true">${brotes}${a}</svg>`;
+}
+function vacio(texto, animal){ return `<div class="empty">${animalito(animal)}<p>${texto}</p></div>`; }
 function tenangoSVG(){
-  const mitad = nopalTen(32, 116) + magueyTen(82, 116) + aveTen(98, 64, C_ROSA)
-              + cempaTen(20, 20, 9) + cempaTen(58, 32, 6) + cempaTen(132, 16, 6);
-  return `<svg viewBox="0 0 320 120" aria-hidden="true">${mitad}<g transform="translate(320 0) scale(-1 1)">${mitad}</g>${maizTen(160, 116)}</svg>`;
+  // brota del centro hacia afuera: maíz, aves, magueyes, nopales y al final las flores (cada pareja del espejo al mismo tiempo)
+  const mitad = nopalTen(32, 116, 110) + magueyTen(82, 116, 70) + aveTen(98, 64, C_ROSA, 40)
+              + cempaTen(132, 16, 6, 90) + cempaTen(58, 32, 6, 135) + cempaTen(20, 20, 9, 155);
+  return `<svg viewBox="0 0 320 120" aria-hidden="true">${mitad}<g transform="translate(320 0) scale(-1 1)">${mitad}</g>${maizTen(160, 116, 0)}</svg>`;
 }
 function mover3D(el, fuerza){
   /* inclinación 3D siguiendo el dedo o el mouse (idea tomada de los "tilt cards" de React Bits) */
@@ -555,14 +583,6 @@ function mover3D(el, fuerza){
   const fuera = () => { const g = GS(); if(g) intenta(() => g.to(el, { rotationX: 0, rotationY: 0, duration: .6, ease: 'elastic.out(1,.6)', overwrite: 'auto' })); };
   el.addEventListener('pointermove', move); el.addEventListener('pointerleave', fuera); el.addEventListener('pointerup', fuera);
 }
-function ambiente3D(){
-  const g = GS(); if(!g) return;
-  intenta(() => {
-    g.to('.tower-sun', { rotationY: 32, transformPerspective: 500, duration: 3.4, ease: 'sine.inOut', yoyo: true, repeat: -1 });
-    g.to('.mast-title span:first-child', { rotationX: 6, rotationY: -8, transformPerspective: 700, duration: 3.2, ease: 'sine.inOut', yoyo: true, repeat: -1 });
-    g.to('.mast-vine .ave', { rotation: 5, transformOrigin: '50% 100%', duration: 1.8, ease: 'sine.inOut', yoyo: true, repeat: -1 });
-  });
-}
 let ultimaTemp = null;
 function contarTemp(el, v){
   if(!el || ultimaTemp === v) return;
@@ -575,32 +595,95 @@ function contarTemp(el, v){
       onComplete: () => { el.textContent = v + '°'; } });
   });
 }
-function animarPockets(){
-  const g = GS(); if(!g) return;
-  intenta(() => g.from('#towerGraphic .pocket', { scale: .3, rotationY: 180, transformPerspective: 500, opacity: 0, duration: .55, ease: 'back.out(1.8)', stagger: .03, clearProps: 'transform,opacity' }));
+/* Coreografía de entrada (CSS: solo transform y opacity, corre fluido aunque la página esté cargando).
+   paso(): retrasos que se acortan (40, 28, 20…ms) para que el grupo se sienta como una ola y no como una fila. */
+function paso(i, primero, factor){ return Math.round(primero * (1 - Math.pow(factor, i)) / (1 - factor)); }
+function animarClase(el, cls, ms){
+  if(!el) return;
+  el.classList.remove(cls); void el.getBoundingClientRect(); el.classList.add(cls);
+  clearTimeout(el['_t' + cls]);
+  // se quita al terminar para que lo que se vuelva a pintar después (al editar un hueco, al llegar el clima) no se anime otra vez
+  el['_t' + cls] = setTimeout(() => el.classList.remove(cls), ms);
 }
-function animarVina(sel){
-  const g = GS(); if(!g) return;
+/* ---------- Momento de alegría: explosión de flores y hojas otomí (1 s, no bloquea nada) ----------
+   Protagonista: una flor que se abre donde ocurrió la acción. Alrededor salen en abanico hojas, flores,
+   cempasúchiles, rombos y granos de maíz, que suben, caen con gravedad y se desvanecen. */
+const FIESTA = (() => {
+  const T = 'stroke="#10140F" stroke-width="1.4" stroke-linejoin="round"';
+  let flor = `<svg viewBox="-13 -13 26 26" ${T}>`;
+  for(let k = 0; k < 8; k++) flor += `<path d="M0 -3 C-3.5 -7 -2.6 -11.5 0 -12.5 C2.6 -11.5 3.5 -7 0 -3Z" transform="rotate(${k * 45})" fill="${k % 2 ? '#F0A31B' : '#D6336C'}"/>`;
+  flor += '<circle r="4" fill="#FFFBF0"/><circle r="2" fill="#12A5A0"/></svg>';
+  let cempa = '<svg viewBox="-10 -10 20 20">';
+  for(let k = 0; k < 10; k++) cempa += `<circle cy="-5.6" r="3.6" transform="rotate(${k * 36})" fill="#F26A1B"/>`;
+  cempa += '<circle r="4" fill="#FFD23F"/><circle r="1.6" fill="#D6336C"/></svg>';
+  return {
+    flor, cempa,
+    hoja:  `<svg viewBox="-2 -9 26 18"><path d="${HOJA}" fill="#63D230" ${T}/></svg>`,
+    rombo: `<svg viewBox="-9 -9 18 18" ${T}><path d="M0 -7.5L7.5 0L0 7.5L-7.5 0Z" fill="#12A5A0"/><path d="M0 -3L3 0L0 3L-3 0Z" fill="#F0A31B" stroke="none"/></svg>`,
+    punto: `<svg viewBox="-5 -5 10 10"><circle r="3.6" fill="#FFD23F" stroke="#10140F" stroke-width="1.2"/></svg>`
+  };
+})();
+function centroDe(el){
+  const r = el && el.getBoundingClientRect();
+  if(r && r.width) return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  return { x: innerWidth / 2, y: innerHeight * .6 };
+}
+function celebrar(origen){
+  const { x, y } = origen;
+  const capa = document.createElement('div');
+  capa.className = 'fiesta'; capa.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(capa);
+  const pieza = (svg, s) => {
+    const d = document.createElement('div');
+    d.className = 'pieza';
+    d.style.cssText = `left:${x}px; top:${y}px; width:${s}px; height:${s}px; margin:${-s / 2}px 0 0 ${-s / 2}px`;
+    d.innerHTML = svg; capa.appendChild(d); return d;
+  };
+  const g = GS();
+  if(!g){
+    // movimiento reducido (o sin GSAP): una sola flor aparece y se desvanece en su lugar, sin moverse
+    const f = pieza(FIESTA.flor, 36);
+    if(!REDUCIR || !f.animate){ capa.remove(); return; }
+    f.animate([{ opacity: 0 }, { opacity: 1, offset: .3 }, { opacity: 0 }], { duration: 700, easing: 'ease-out' }).onfinish = () => capa.remove();
+    return;
+  }
+  let tl = null;
   intenta(() => {
-    const t = document.querySelector(sel + ' .vtrunk');
-    if(t && t.getTotalLength){
-      const L = t.getTotalLength();
-      g.fromTo(t, { strokeDasharray: L, strokeDashoffset: L }, { strokeDashoffset: 0, duration: 1.6, ease: 'power1.inOut', clearProps: 'strokeDasharray,strokeDashoffset' });
-    }
-    g.from(sel + ' .leaf', { scale: 0, transformOrigin: '0 0', duration: .4, ease: 'back.out(2.5)', stagger: .12, delay: .3 });
-    g.from(sel + ' .flor', { scale: 0, rotation: -120, transformOrigin: '0 0', duration: .8, ease: 'back.out(2)', delay: 1.4 });
-    g.from(sel + ' .ave', { scale: 0, transformOrigin: '50% 100%', duration: .6, ease: 'back.out(2.4)', delay: 1.1 });
+    tl = g.timeline({ onComplete: () => capa.remove() });
+    const centro = pieza(FIESTA.flor, 40);
+    tl.fromTo(centro, { scale: .5, rotation: -40, opacity: 0 }, { scale: 1, rotation: 0, opacity: 1, duration: .3, ease: 'back.out(2)' }, 0)
+      .to(centro, { scale: .85, opacity: 0, duration: .35, ease: 'power2.in' }, .6);
+    const tipos = ['hoja', 'flor', 'punto', 'hoja', 'cempa', 'rombo', 'hoja', 'punto', 'cempa', 'hoja', 'rombo', 'punto', 'flor', 'hoja'];
+    tipos.forEach((t, i) => {
+      const s = t === 'punto' ? 9 : t === 'hoja' ? 22 : t === 'rombo' ? 14 : 17;
+      const el = pieza(FIESTA[t], s);
+      const grados = -90 + (i / (tipos.length - 1) - .5) * 210 + (Math.random() - .5) * 16;   // abanico hacia arriba
+      const a = grados * Math.PI / 180, dist = 70 + Math.random() * 80;
+      const dx = Math.cos(a) * dist, dy = Math.sin(a) * dist, caida = 40 + Math.random() * 45;
+      tl.fromTo(el, { x: 0, y: 0, scale: .4, opacity: 0, rotation: t === 'hoja' ? grados : 0 }, { scale: 1, opacity: 1, duration: .12, ease: 'power2.out' }, 0)
+        .to(el, { x: dx, duration: 1, ease: 'power2.out' }, 0)
+        .to(el, { y: dy, duration: .45, ease: 'power2.out' }, 0)            // sube…
+        .to(el, { y: dy + caida, duration: .55, ease: 'power1.in' }, .45)   // …y cae con gravedad
+        .to(el, { rotation: '+=' + Math.round((Math.random() - .5) * 360), duration: 1, ease: 'power1.out' }, 0)
+        .to(el, { opacity: 0, scale: .7, duration: .35, ease: 'power1.in' }, .65);
+    });
   });
+  return tl;
 }
+const pestanasVistas = new Set();
 function animarTab(name){
-  const g = GS(); if(!g) return;
-  intenta(() => {
-    g.from('#tab-' + name + ' > .tenango, #tab-' + name + ' > .card, #tab-' + name + ' > .hero, #tab-' + name + ' > h3.grp, #tab-' + name + ' > details',
-      { y: 26, rotationX: -28, transformPerspective: 800, transformOrigin: '50% 0%', opacity: 0, duration: .6, ease: 'power3.out', stagger: .08, clearProps: 'transform,opacity' });
-    if(name === 'torre'){ window.__torreVisible = true; animarPockets(); animarVina('#towerGraphic'); }
-    if(name === 'plantas') g.from('#tenango .fig', { scale: 0, transformOrigin: '50% 100%', duration: .5, ease: 'back.out(2.2)', stagger: .06, delay: .25, clearProps: 'transform' });
-    if(name === 'hoy') g.from('#tab-hoy .pbar i', { scaleX: 0, transformOrigin: 'left center', duration: .7, ease: 'power2.out', delay: .25, clearProps: 'transform' });
+  // Solo la primera vez que abres cada pestaña: cambiar de pestaña muchas veces al día no debe hacerte esperar.
+  if(pestanasVistas.has(name)) return;
+  pestanasVistas.add(name);
+  const tab = $('tab-' + name); if(!tab) return;
+  tab.querySelectorAll(':scope > .tenango, :scope > .card, :scope > .hero, :scope > h3.grp, :scope > details, :scope > hr.greca').forEach((el, i) => {
+    el.style.setProperty('--d', paso(i, 40, .7) + 'ms');
+    el.style.setProperty('--y', el.tagName === 'HR' ? '0px' : (i === 0 ? '14px' : '8px'));     // el primero (protagonista) viaja más; el divisor solo aparece
+    el.style.setProperty('--t', i === 0 ? '260ms' : '200ms');
+    animarClase(el, 'entra', 700);
   });
+  if(name === 'torre') animarClase($('towerGraphic'), 'crece', 800);
+  if(name === 'plantas') animarClase($('tenango'), 'crece', 800);
 }
 
 /* =========================================================
@@ -610,7 +693,6 @@ function showTab(name){
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.id === 'tab-'+name));
   document.querySelectorAll('nav.bottom button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
   window.scrollTo({top:0});
-  window.__torreVisible = false;
   animarTab(name);
 }
 
@@ -676,7 +758,7 @@ function fechaBonita(){
 function renderHero(c){
   const hero = $('hero');
   if(!c){
-    hero.className = 'hero';
+    hero.classList.remove('lluvia', 'calor');
     hero.innerHTML = `
       <h2 style="font-size:18px;">Sin conexión al clima</h2>
       <p class="note">No pude traer el clima de Tampico. Métele a mano la temperatura máxima y la humedad de hoy (de tu app del clima) y te doy las recomendaciones igual.</p>
@@ -688,7 +770,8 @@ function renderHero(c){
       <button class="btn small ghost" onclick="cargarClima()">Reintentar conexión</button>`;
     return;
   }
-  hero.className = 'hero' + ((c.rainP != null && c.rainP >= 60) ? ' lluvia' : (c.tMax >= 33 ? ' calor' : ''));
+  hero.classList.remove('lluvia', 'calor');   // classList y no className: así no corta la entrada si el clima llega a media animación
+  if(c.rainP != null && c.rainP >= 60) hero.classList.add('lluvia'); else if(c.tMax >= 33) hero.classList.add('calor');
   const tempGrande = c.tNow != null ? Math.round(c.tNow) : Math.round(c.tMax);
   const desc = c.code != null ? (WCODES[c.code] || 'Nublado') : 'Datos manuales';
   const fuente = c.fuente === 'en vivo' ? 'Actualizado ahora' :
@@ -787,15 +870,18 @@ function renderChecklist(){
   const items = itemsChecklist();
   $('checklist').innerHTML = items.map(i => `
     <label class="check ${hechos.includes(i.id) ? 'done' : ''}">
-      <input type="checkbox" ${hechos.includes(i.id) ? 'checked' : ''} onchange="toggleCheck('${i.id}')">
+      <input type="checkbox" ${hechos.includes(i.id) ? 'checked' : ''} onchange="toggleCheck('${i.id}', this)">
       <div><div class="t">${esc(i.t)}</div><div class="s">${esc(i.s)}</div></div>
     </label>`).join('');
 }
-function toggleCheck(id){
+function toggleCheck(id, el){
   const key = 'torre-check-' + hoyISO();
   let h = jsonGet(key, []);
-  h = h.includes(id) ? h.filter(x => x !== id) : h.concat(id);
+  const marca = !h.includes(id);
+  h = marca ? h.concat(id) : h.filter(x => x !== id);
   jsonSet(key, h);
+  if(marca) vibrar(12);   // un toquecito al marcar; desmarcar no vibra
+  if(marca && (id === 'cambio' || id.startsWith('cos-'))) celebrar(centroDe(el));   // cosechar o cambiar el agua: momento de alegría
   renderChecklist();
 }
 
@@ -809,7 +895,7 @@ function renderProximas(){
   });
   const lista = Object.keys(porPlanta).map(p => ({ p, ...porPlanta[p] })).sort((a,b) => a.falta - b.falta);
   if(!lista.length){
-    $('proximas').innerHTML = '<div class="empty">Ponle fecha de siembra a tus plantas (pestaña Torre) y aquí verás cuándo toca cosechar.</div>';
+    $('proximas').innerHTML = vacio('Aún no hay siembras con fecha. Ponle fecha a tus plantas (pestaña Torre) y aquí verás cuándo toca cosechar.', 'venado');
     return;
   }
   $('proximas').innerHTML = lista.map(x => `
@@ -828,7 +914,7 @@ function renderHoy(){
   const recs = recomendaciones(c);
   $('recs').innerHTML = recs.length
     ? recs.map(r => `<div class="rec ${r.warn ? 'warn' : ''}"><div class="tag">${r.tag}</div><div>${r.txt}</div></div>`).join('')
-    : '<div class="empty">Cuando tengamos el clima de hoy te digo qué ajustar.</div>';
+    : vacio('Cuando tengamos el clima de hoy te digo qué ajustar.', 'ave');
   renderChecklist();
   renderProximas();
 }
@@ -877,6 +963,8 @@ function actualizarCubeta(){
 
 function cambiarAgua(){
   lsSet('hydro-agua-fecha', new Date().toISOString());
+  vibrar([15, 70, 30]);   // doble toque corto: "listo, agua nueva"
+  celebrar(centroDe($('potBtn')));
   const logs = cargarLogs();
   logs.unshift({ fecha:hoyISO(), tipo:'Cambio de solución', ph:'', ec:'', notas:'Desde la torre' });
   guardarLogs(logs);
@@ -977,9 +1065,9 @@ function renderTower(){
     const fila = Math.floor(i/2), lado = i % 2 === 0 ? 'l' : 'r';
     const p = plantaDe(s), e = estadoSlot(s);
     h += `<button class="pocket ${lado} ${e.listo ? 'listo' : ''} ${s.p ? (s.f ? '' : 'sin-fecha') : 'vacio'}"
-            style="bottom:${104 + fila*46}px; --pc:${p.color}"
+            style="bottom:${104 + fila*46}px; --pc:${p.color}; --d:${paso(i, 25, .85)}ms"
             onclick="abrirSlot(${i})" aria-label="Hueco ${i+1}: ${esc(p.nombre)}. ${esc(e.txt)}">
-            <span>${p.emoji}</span>${e.listo ? '<i class="ready-dot"></i>' : ''}</button>`;
+            <span>${p.emoji}</span>${e.listo ? '<i class="ready-dot"></i><i class="aro"></i>' : ''}</button>`;
   });
   h += `<div class="tower-overflow"></div>
     <div class="tower-pot" id="towerPot">
@@ -1006,7 +1094,6 @@ function renderTower(){
     + (vacios ? `<span><i style="background:#9A9C90"></i>Vacíos · ${vacios}</span>` : '');
   $('nHuecos').textContent = slots.length;
   $('eyebrow').textContent = 'Torre vertical · ' + slots.length + ' huecos · Tampico';
-  if(window.__torreVisible) animarPockets();
 }
 
 function cambiarHuecos(delta){
@@ -1119,6 +1206,66 @@ function avisar(msg){
   abrirHoja();
 }
 
+/* ---------- Hoja inferior: arrastrar hacia abajo para cerrar ----------
+   Mientras el dedo está abajo, la hoja ES el dedo (1:1, sin transición) y el fondo se aclara al mismo ritmo.
+   Al soltar: se cierra si bajó más del 35 % de su alto o si iba rápido hacia abajo; si no, regresa rápido. */
+(function hojaArrastrable(){
+  const hoja = $('sheet'), fondo = $('sheetBg');
+  const NO_ARRASTRA = 'input, select, textarea, button, a, label, summary';   // tocar un control no debe empezar un arrastre
+  let x0 = 0, y0 = 0, dy = 0, alto = 1, estado = null, muestras = [];      // estado: null | 'quizas' | 'arrastra'
+  function empezar(x, y, target){
+    if(!hoja.classList.contains('open')) return;
+    const enAgarradera = !!target.closest('.sheet-grip');
+    if(!enAgarradera && (target.closest(NO_ARRASTRA) || hoja.scrollTop > 0)) return;
+    x0 = x; y0 = y; dy = 0; estado = 'quizas'; muestras = [{ y, t: performance.now() }];
+  }
+  function mover(x, y, e){
+    if(!estado) return;
+    if(estado === 'quizas'){
+      const d = y - y0;
+      if(Math.abs(d) < 6 && Math.abs(x - x0) < 6) return;
+      // hacia arriba, de lado o con la hoja ya desplazada: es scroll normal, no arrastre
+      if(d <= 0 || Math.abs(x - x0) > Math.abs(d) || hoja.scrollTop > 0){ estado = null; return; }
+      estado = 'arrastra'; alto = hoja.offsetHeight; y0 = y;
+      hoja.classList.add('arrastrando'); fondo.classList.add('arrastrando');
+    }
+    if(e.cancelable) e.preventDefault();
+    dy = Math.max(0, y - y0);
+    hoja.style.transform = 'translateY(' + dy + 'px)';
+    fondo.style.opacity = String(1 - Math.min(1, dy / alto));
+    muestras.push({ y, t: performance.now() }); if(muestras.length > 5) muestras.shift();
+  }
+  function soltar(){
+    if(estado !== 'arrastra'){ estado = null; return; }
+    estado = null;
+    const a = muestras[0], b = muestras[muestras.length - 1];
+    const v = (b.t - a.t) > 0 ? (b.y - a.y) / (b.t - a.t) : 0;     // px/ms; positivo = hacia abajo
+    hoja.classList.remove('arrastrando'); fondo.classList.remove('arrastrando');
+    if(dy > alto * .35 || v > .5){
+      // sale a la velocidad que traía el dedo: gesto rápido, final corto
+      const ms = Math.round(Math.min(400, Math.max(160, (alto - dy) / Math.max(v, .8))));
+      hoja.style.transition = 'transform ' + ms + 'ms var(--ease-out), visibility 0s ' + ms + 'ms';
+      fondo.style.transition = 'opacity ' + ms + 'ms var(--ease-out)';
+      hoja.style.transform = ''; fondo.style.opacity = '';
+      cerrarSlot();
+      setTimeout(() => { hoja.style.transition = ''; fondo.style.transition = ''; }, ms + 50);
+    }else{
+      hoja.style.transition = 'transform 250ms var(--ease-drawer)';
+      hoja.style.transform = ''; fondo.style.opacity = '';
+      setTimeout(() => { hoja.style.transition = ''; }, 300);
+    }
+  }
+  hoja.addEventListener('touchstart', e => { if(e.touches.length === 1) empezar(e.touches[0].clientX, e.touches[0].clientY, e.target); }, { passive: true });
+  hoja.addEventListener('touchmove', e => { if(e.touches.length === 1) mover(e.touches[0].clientX, e.touches[0].clientY, e); }, { passive: false });
+  hoja.addEventListener('touchend', soltar);
+  hoja.addEventListener('touchcancel', soltar);
+  // con mouse (computadora) se arrastra desde la barrita
+  hoja.addEventListener('pointerdown', e => { if(e.pointerType === 'mouse' && e.target.closest('.sheet-grip')){ empezar(e.clientX, e.clientY, e.target); hoja.setPointerCapture(e.pointerId); } });
+  hoja.addEventListener('pointermove', e => { if(e.pointerType === 'mouse') mover(e.clientX, e.clientY, e); });
+  hoja.addEventListener('pointerup', e => { if(e.pointerType === 'mouse') soltar(); });
+  document.addEventListener('keydown', e => { if(e.key === 'Escape' && hoja.classList.contains('open')) cerrarSlot(); });
+})();
+
 /* ---------- Fotos desde Wikipedia (se piden desde tu navegador) ---------- */
 const WIKI = {
   lechuga:['Lactuca sativa'], espinaca:['Spinacia oleracea'], acelga:['Acelga','en:Chard'], kale:['Col rizada','en:Kale'],
@@ -1182,7 +1329,10 @@ function cosecharSlot(){
   const p = PLANTAS[slots[slotActual].p];
   const logs = cargarLogs();
   logs.unshift({ fecha:hoyISO(), tipo:'Poda / cosecha', ph:'', ec:'', notas:`${p.nombre} (hueco ${slotActual+1})` });
+  const hueco = document.querySelectorAll('#towerGraphic .pocket')[slotActual];
   guardarLogs(logs); renderLogs(); cerrarSlot();
+  vibrar(12);
+  celebrar(centroDe(hueco));
 }
 function resembrarSlot(){
   if(slotActual === null || !slots[slotActual].p) return;
@@ -1226,7 +1376,7 @@ function renderFichas(){
     total += ids.length;
     html += `<h3 class="grp">${esc(cat)}<span>${ids.length}</span></h3>` + ids.map(fichaHTML).join('');
   });
-  $('fichas').innerHTML = html || '<div class="card"><div class="empty">No encontré esa planta.</div></div>';
+  $('fichas').innerHTML = html || '<div class="card">' + vacio('No encontré esa planta. Prueba con otro nombre.', 'conejo') + '</div>';
   $('fichasConteo').textContent = q ? `${total} resultado(s)` : `${Object.keys(PLANTAS).length} plantas en la guía`;
 }
 
@@ -1260,7 +1410,7 @@ function renderLogs(){
         ${l.notas ? `<div style="margin-top:4px; color:var(--dim);">${esc(l.notas)}</div>` : ''}
       </div>
       <div class="mono" style="color:var(--dim); font-size:12px; white-space:nowrap;">${esc(l.fecha)}</div>
-    </div>`).join('') : '<div class="empty">Aún no hay registros.</div>';
+    </div>`).join('') : vacio('Aún no hay registros. Lo que anotes aparecerá aquí.', 'conejo');
 }
 function borrarHistorial(){
   confirmar('¿Borrar todo el historial de la bitácora? No se puede deshacer.',
@@ -1367,9 +1517,8 @@ async function preguntarIA(){
   }, true);
   if('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
   cargarClima();
-  animarVina('#mastVine'.replace('#mastVine', '.mast'));
+  animarClase($('mastVine'), 'crece', 900);
   animarTab('hoy');
-  ambiente3D();
   mover3D(document.querySelector('.mast-title'), 18);
 })();
 </script>
