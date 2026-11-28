@@ -430,3 +430,6 @@ details.planta > summary:active{ background:var(--panel2); }
 .sheet{ overflow-x:hidden; }
 /* La temperatura cuenta hacia arriba: cifras del mismo ancho para que el número no baile */
 .hero .temp{ font-variant-numeric:tabular-nums; }
+
+/* Ubicación del clima */
+.hero .desc.lugar{ margin-top:3px; opacity:.9; }
