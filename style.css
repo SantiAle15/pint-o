@@ -315,3 +315,17 @@ nav.bottom::before{content:''; position:absolute; left:0; right:0; top:-12px; he
 
 /* Título de una sola palabra */
 .mast-title{font-size:clamp(44px,15.5vw,76px); line-height:.95; margin-top:18px;}
+
+/* =====================================================================
+   COLORES DE LA TIERRA: cempasúchil, maíz, manta y nopal
+   ===================================================================== */
+:root{
+  --cempasuchil:#F26A1B; --maiz:#FFD23F; --manta:#FFFBF0; --nopal:#4E8F3A;
+}
+.mast-top .stamp{background:var(--cempasuchil);}
+.mast-title span:last-child{text-shadow:2px 2px 0 var(--cempasuchil),4px 4px 0 var(--cempasuchil),6px 6px 0 var(--ink);}
+
+/* Tenango: bordado sobre manta (pestaña Plantas) */
+.tenango{position:relative; background:var(--manta); border:2px solid var(--ink); padding:10px 8px 4px; margin:0 0 24px;}
+.tenango svg{display:block; width:100%; height:auto;}
+.tenango::after{content:''; position:absolute; left:-2px; right:-2px; bottom:-11px; height:9px; background:var(--pir-ink) repeat-x left top/21px 9px;}
