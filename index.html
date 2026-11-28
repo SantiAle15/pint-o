@@ -113,6 +113,8 @@
 <!-- ===================== PLANTAS ===================== -->
 <section class="tab" id="tab-plantas">
 
+  <div class="tenango" id="tenango" aria-hidden="true"></div>
+
   <div class="card">
     <details class="fold">
       <summary>Mezcla de nutrientes, paso a paso</summary>
@@ -485,6 +487,62 @@ function solSVG(){
   s += '<circle cx="50" cy="50" r="17" fill="#F6F5EF"/><circle cx="50" cy="50" r="11" fill="#12A5A0"/><circle cx="50" cy="50" r="5" fill="#10140F"/></svg>';
   return s;
 }
+/* Tenango: figuras planas de un solo color sobre manta, en espejo.
+   Plantas de la milpa y del monte: maíz al centro (árbol de la vida), nopal, maguey, cempasúchil y aves. */
+const C_MANTA = '#FFFBF0', C_NOPAL = '#4E8F3A', C_MAIZ = '#FFD23F', C_CEMPA = '#F26A1B', C_ROSA = '#D6336C', C_TURQ = '#12A5A0', C_AMBAR = '#F0A31B';
+function maizTen(x, y){
+  let s = `<g transform="translate(${x} ${y})"><g class="fig"><path d="M-2 0V-84H2V0Z" fill="${C_NOPAL}"/>`;
+  [-20, -44, -66].forEach(h => [1, -1].forEach(k => {
+    s += `<path d="M0 ${h} C${k*14} ${h-14} ${k*30} ${h-12} ${k*40} ${h+2} C${k*28} ${h-4} ${k*14} ${h-2} 0 ${h+6}Z" fill="${C_NOPAL}"/>`;
+  }));
+  s += `<path d="M0 -76 C-12 -84 -12 -100 -3 -108 L0 -80 L3 -108 C12 -100 12 -84 0 -76Z" fill="${C_NOPAL}"/>`;
+  s += `<ellipse cx="0" cy="-92" rx="7" ry="15" fill="${C_MAIZ}"/>`;
+  for(let r = 0; r < 6; r++) for(let c = -1; c <= 1; c++){
+    const gx = c * 3.6 + (r % 2 ? 1.8 : 0); if(Math.abs(gx) > 5) continue;
+    s += `<rect x="${gx - 1.1}" y="${-102 + r * 4 - 1.1}" width="2.2" height="2.2" transform="rotate(45 ${gx} ${-102 + r * 4})" fill="${C_MANTA}"/>`;
+  }
+  s += `<path d="M0 -106V-114M-4 -105L-7 -112M4 -105L7 -112" stroke="${C_AMBAR}" stroke-width="2.2" stroke-linecap="round"/>`;
+  return s + '</g></g>';
+}
+function nopalTen(x, y){
+  return `<g transform="translate(${x} ${y})"><g class="fig">
+    <ellipse cx="0" cy="-17" rx="11" ry="17" fill="${C_NOPAL}"/>
+    <ellipse cx="-11" cy="-40" rx="8" ry="12" transform="rotate(-28 -11 -40)" fill="${C_NOPAL}"/>
+    <ellipse cx="11" cy="-42" rx="7.5" ry="11" transform="rotate(26 11 -42)" fill="${C_NOPAL}"/>
+    <circle cx="-4" cy="-24" r="1.3" fill="${C_MANTA}"/><circle cx="4" cy="-14" r="1.3" fill="${C_MANTA}"/><circle cx="-3" cy="-8" r="1.3" fill="${C_MANTA}"/>
+    <circle cx="-12" cy="-42" r="1.2" fill="${C_MANTA}"/><circle cx="11" cy="-44" r="1.2" fill="${C_MANTA}"/>
+    <ellipse cx="-16" cy="-52" rx="3" ry="4" fill="${C_ROSA}"/><ellipse cx="15" cy="-53" rx="3" ry="4" fill="${C_ROSA}"/><ellipse cx="-6" cy="-51" rx="2.6" ry="3.4" fill="${C_ROSA}"/>
+  </g></g>`;
+}
+function magueyTen(x, y){
+  let s = `<g transform="translate(${x} ${y})"><g class="fig">`;
+  [-64, -40, -18, 0, 18, 40, 64].forEach(a => {
+    s += `<path d="M-4.5 0 Q-3 -18 0 ${a === 0 ? -44 : -36} Q3 -18 4.5 0Z" transform="rotate(${a})" fill="${C_TURQ}"/>`;
+  });
+  return s + '</g></g>';
+}
+function cempaTen(x, y, r){
+  let s = `<g transform="translate(${x} ${y})"><g class="fig">`;
+  for(let k = 0; k < 12; k++) s += `<circle cx="0" cy="${(-r * .68).toFixed(1)}" r="${(r * .42).toFixed(1)}" transform="rotate(${k * 30})" fill="${C_CEMPA}"/>`;
+  for(let k = 0; k < 8; k++) s += `<circle cx="0" cy="${(-r * .36).toFixed(1)}" r="${(r * .3).toFixed(1)}" transform="rotate(${k * 45 + 22})" fill="${C_MAIZ}"/>`;
+  return s + `<circle r="${(r * .2).toFixed(1)}" fill="${C_ROSA}"/></g></g>`;
+}
+function aveTen(x, y, c){
+  return `<g transform="translate(${x} ${y})"><g class="fig">
+    <path d="M-12 -18 L-28 -30 L-24 -18 L-30 -8Z" fill="${c}"/>
+    <ellipse cx="0" cy="-18" rx="15" ry="10" fill="${c}"/>
+    <circle cx="12" cy="-29" r="6.5" fill="${c}"/>
+    <path d="M17 -31 L25 -28 L17 -26Z" fill="${c}"/>
+    <path d="M9 -35 L7 -42 M12 -36 L12 -43 M15 -35 L17 -42 M-4 -8 V0 M4 -8 V0" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="13" cy="-30" r="1.6" fill="${C_MANTA}"/>
+    <path d="M-8 -20 Q0 -28 8 -20 M-6 -15 Q0 -21 6 -15" fill="none" stroke="${C_MANTA}" stroke-width="1.6" stroke-linecap="round"/>
+  </g></g>`;
+}
+function tenangoSVG(){
+  const mitad = nopalTen(32, 116) + magueyTen(82, 116) + aveTen(98, 64, C_ROSA)
+              + cempaTen(20, 20, 9) + cempaTen(58, 32, 6) + cempaTen(132, 16, 6);
+  return `<svg viewBox="0 0 320 120" aria-hidden="true">${mitad}<g transform="translate(320 0) scale(-1 1)">${mitad}</g>${maizTen(160, 116)}</svg>`;
+}
 function mover3D(el, fuerza){
   /* inclinación 3D siguiendo el dedo o el mouse (idea tomada de los "tilt cards" de React Bits) */
   if(!el || el.dataset.tilt) return; el.dataset.tilt = '1';
@@ -537,9 +595,10 @@ function animarVina(sel){
 function animarTab(name){
   const g = GS(); if(!g) return;
   intenta(() => {
-    g.from('#tab-' + name + ' > .card, #tab-' + name + ' > .hero, #tab-' + name + ' > h3.grp, #tab-' + name + ' > details',
+    g.from('#tab-' + name + ' > .tenango, #tab-' + name + ' > .card, #tab-' + name + ' > .hero, #tab-' + name + ' > h3.grp, #tab-' + name + ' > details',
       { y: 26, rotationX: -28, transformPerspective: 800, transformOrigin: '50% 0%', opacity: 0, duration: .6, ease: 'power3.out', stagger: .08, clearProps: 'transform,opacity' });
     if(name === 'torre'){ window.__torreVisible = true; animarPockets(); animarVina('#towerGraphic'); }
+    if(name === 'plantas') g.from('#tenango .fig', { scale: 0, transformOrigin: '50% 100%', duration: .5, ease: 'back.out(2.2)', stagger: .06, delay: .25, clearProps: 'transform' });
     if(name === 'hoy') g.from('#tab-hoy .pbar i', { scaleX: 0, transformOrigin: 'left center', duration: .7, ease: 'power2.out', delay: .25, clearProps: 'transform' });
   });
 }
@@ -1296,6 +1355,7 @@ async function preguntarIA(){
   const h = new Date().getHours();
   $('saludo').textContent = (h < 12 ? 'Buenos días' : (h < 19 ? 'Buenas tardes' : 'Buenas noches')) + ' · guía de cultivo';
   $('mastVine').innerHTML = vinaMast();
+  $('tenango').innerHTML = tenangoSVG();
   $('logDate').value = hoyISO();
   $('cicloSelect').value = String(CICLO_DIAS);
   $('bombaSelect').value = String(BOMBA_MIN);
