@@ -106,7 +106,7 @@ label{display:block; font-family:var(--f-mono); font-size:11px; letter-spacing:.
 label:first-child{margin-top:0;}
 input[type=text],input[type=number],input[type=date],input[type=password],select{
   width:100%; min-height:44px; background:#fff; border:2px solid var(--ink); border-radius:0; color:var(--ink);
-  padding:10px 12px; font-family:var(--f-mono); font-size:14px;}
+  padding:10px 12px; font-family:var(--f-mono); font-size:16px;}
 input[type=text],input[type=number],input[type=password],select{-webkit-appearance:none; appearance:none;}
 select{padding-right:36px; background:#fff var(--caret) no-repeat right 12px center; background-size:12px;}
 .row2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
@@ -181,12 +181,12 @@ nav.bottom button.active{color:var(--lima); opacity:1;}
 nav.bottom button.active::before{content:''; position:absolute; top:0; left:22%; right:22%; height:3px; background:var(--lima);}
 
 /* ---------- Hoja inferior ---------- */
-.sheet-bg{position:fixed; inset:0; background:rgba(16,20,15,.55); opacity:0; pointer-events:none; transition:opacity .2s; z-index:30;}
+.sheet-bg{position:fixed; inset:0; background:rgba(16,20,15,.55); opacity:0; pointer-events:none; transition:opacity .5s var(--ease-drawer); z-index:30;}
 .sheet-bg.open{opacity:1; pointer-events:auto;}
 .sheet{position:fixed; left:0; right:0; bottom:0; max-width:560px; margin:0 auto; z-index:31; background:var(--panel);
   border:2px solid var(--ink); border-bottom:none; border-top:6px solid var(--lima);
   padding:18px 16px calc(20px + env(safe-area-inset-bottom)); max-height:88vh; overflow:auto;
-  transform:translateY(105%); transition:transform .25s;}
+  transform:translateY(105%); transition:transform .5s var(--ease-drawer);}
 .sheet.open{transform:none;}
 .sheet-title{font-family:var(--f-display); font-stretch:125%; font-weight:800; font-size:18px; text-transform:uppercase; margin-bottom:12px; display:flex; align-items:center; gap:10px;}
 
@@ -222,8 +222,10 @@ nav.bottom button.active::before{content:''; position:absolute; top:0; left:22%;
   border-radius:100% 0 100% 0; transform:rotate(-24deg);}
 .pocket.vacio{border-style:dashed; background:transparent; color:var(--dim); box-shadow:none; font-size:22px;}
 .pocket.sin-fecha{border-style:dashed;}
-.pocket.listo{box-shadow:inset 0 0 0 3px var(--pc,#63D230), 0 0 0 3px var(--amber); animation:latir 1.8s ease-in-out infinite;}
-@keyframes latir{50%{box-shadow:inset 0 0 0 3px var(--pc,#63D230), 0 0 0 6px rgba(240,163,27,.5);}}
+.pocket.listo{box-shadow:inset 0 0 0 3px var(--pc,#63D230), 0 0 0 3px var(--amber);}
+/* el pulso va en un aro aparte con transform/opacity (antes animaba box-shadow y repintaba cada fotograma) */
+.pocket .aro{position:absolute; inset:-7px; border-radius:50%; border:3px solid var(--amber); opacity:0; pointer-events:none; animation:aro 1.8s ease-in-out infinite;}
+@keyframes aro{50%{opacity:.5; transform:scale(1.08);}}
 .pocket .ready-dot{position:absolute; top:-5px; right:-5px; width:13px; height:13px; border-radius:50%; background:var(--amber); border:2px solid var(--ink);}
 
 .drop{position:absolute; top:40px; width:3px; height:10px; border-radius:3px; background:var(--cobalto); opacity:0; pointer-events:none; z-index:3;}
@@ -284,7 +286,6 @@ footer{text-align:center; font-family:var(--f-mono); font-size:10.5px; color:var
 }
 /* Cabecera: título con relieve 3D de cartel y banda de greca */
 .mast-title{perspective:700px; transform-style:preserve-3d;}
-.mast-title span{will-change:transform;}
 .mast-title span:first-child{text-shadow:2px 2px 0 var(--lima),4px 4px 0 var(--lima),6px 6px 0 var(--ink);}
 .mast-title span:last-child{text-shadow:2px 2px 0 var(--amber),4px 4px 0 var(--amber),6px 6px 0 var(--ink);}
 .mast-sub{border-bottom:none; padding-bottom:12px;}
@@ -310,7 +311,7 @@ nav.bottom::before{content:''; position:absolute; left:0; right:0; top:-12px; he
 .pot-water{margin-top:0;}
 .mast-vine{overflow:visible;}
 @media (prefers-reduced-motion: reduce){ .tower-sun svg,.orn-wrap{animation:none !important;} }
-.sheet:not(.open){visibility:hidden; transition:transform .25s, visibility 0s .25s;}
+.sheet:not(.open){visibility:hidden; transition:transform .5s var(--ease-drawer), visibility 0s .5s;}
 .mast-title{margin-bottom:16px;}
 
 /* Título de una sola palabra */
@@ -329,3 +330,103 @@ nav.bottom::before{content:''; position:absolute; left:0; right:0; top:-12px; he
 .tenango{position:relative; background:var(--manta); border:2px solid var(--ink); padding:10px 8px 4px; margin:0 0 24px;}
 .tenango svg{display:block; width:100%; height:auto;}
 .tenango::after{content:''; position:absolute; left:-2px; right:-2px; bottom:-11px; height:9px; background:var(--pir-ink) repeat-x left top/21px 9px;}
+
+/* =====================================================================
+   MOVIMIENTO: entra, brota y responde. Solo transform y opacity, ease-out, 140–300ms.
+   Los retrasos (--d) los pone el JS con pasos que se acortan; aquí solo vive la forma.
+   fill-mode "backwards": cubre la espera y luego suelta el elemento (no pisa el 3D de GSAP).
+   ===================================================================== */
+:root{ --ease-out:cubic-bezier(.23,1,.32,1); }
+
+/* Paneles: suben un poco y aparecen, en orden, la primera vez que abres cada pestaña */
+@keyframes entrar{ from{ opacity:0; transform:translateY(var(--y,8px)); } }
+.entra{ animation:entrar var(--t,200ms) var(--ease-out) var(--d,0ms) backwards; }
+@keyframes barra{ from{ transform:scaleX(0); } }
+.entra .pbar i{ transform-origin:left center; animation:barra 280ms var(--ease-out) calc(var(--d,0ms) + 80ms) backwards; }
+
+/* Enredaderas y tenango: el tallo crece desde su base y luego brotan hojas, ave y flor */
+@keyframes tallo{ from{ opacity:0; transform:scale(.85,.35); } }
+@keyframes brotar{ from{ opacity:0; transform:scale(.6); } }
+@keyframes abrir{ from{ opacity:0; transform:scale(.6) rotate(-40deg); } }
+.crece .vtrunk{ transform-box:fill-box; transform-origin:right bottom; animation:tallo 300ms var(--ease-out) backwards; }
+.tower-wrap.crece .vtrunk{ transform-origin:center bottom; }
+.crece .brote, .crece .fig, .crece .pocket{ transform-box:fill-box; transform-origin:center; animation:brotar var(--t,220ms) var(--ease-out) var(--d,0ms) backwards; }
+.crece .fig{ transform-origin:center bottom; }
+.crece .brote.abre{ animation-name:abrir; }
+
+/* Al tocar: el control se hunde un poco y regresa (la inversión de color de :active se queda) */
+.btn, .stepper button, .hero .refresh, .pot-btn, .pocket, .tower-pump, nav.bottom .ic{ transition:transform 140ms var(--ease-out); }
+.btn:active, .stepper button:active, .hero .refresh:active, .pot-btn:active, .tower-pump:active{ transform:scale(.97); }
+.pocket:active{ transform:scale(.92); }
+nav.bottom button:active .ic{ transform:scale(.88); }
+
+/* Movimiento reducido: nada se desplaza ni escala; todo aparece junto con un fundido corto */
+@keyframes fundir{ from{ opacity:0; } }
+@media (prefers-reduced-motion: reduce){
+  .entra, .crece .vtrunk, .crece .brote, .crece .fig, .crece .pocket{ animation:fundir 200ms ease-out backwards !important; }
+  .entra .pbar i{ animation:none !important; }
+}
+
+/* =====================================================================
+   MOTIVOS OTOMÍ DE FONDO: fondo bordado, esquinas, divisores y animalitos
+   Regla: nunca detrás de texto dentro de tarjetas; solo en márgenes, padding y estados vacíos.
+   ===================================================================== */
+:root{
+  --fondo-otomi:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27120%27%20height%3D%27120%27%20viewBox%3D%270%200%20120%20120%27%3E%3Cg%20transform%3D%27translate%2830%2030%29%27%20fill%3D%27%23D6336C%27%20fill-opacity%3D%27.10%27%3E%3Cellipse%20cy%3D%27-6%27%20rx%3D%273%27%20ry%3D%276%27%2F%3E%3Cellipse%20cy%3D%276%27%20rx%3D%273%27%20ry%3D%276%27%2F%3E%3Cellipse%20cx%3D%27-6%27%20rx%3D%276%27%20ry%3D%273%27%2F%3E%3Cellipse%20cx%3D%276%27%20rx%3D%276%27%20ry%3D%273%27%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2730%27%20cy%3D%2730%27%20r%3D%272.6%27%20fill%3D%27%2312A5A0%27%20fill-opacity%3D%27.16%27%2F%3E%3Cpath%20d%3D%27M90%2080L100%2090L90%20100L80%2090Z%27%20fill%3D%27%2312A5A0%27%20fill-opacity%3D%27.10%27%2F%3E%3Cpath%20d%3D%27M90%2086L94%2090L90%2094L86%2090Z%27%20fill%3D%27%23F26A1B%27%20fill-opacity%3D%27.16%27%2F%3E%3Cg%20fill%3D%27%23F26A1B%27%20fill-opacity%3D%27.14%27%3E%3Ccircle%20cx%3D%2786%27%20cy%3D%2730%27%20r%3D%271.4%27%2F%3E%3Ccircle%20cx%3D%2790%27%20cy%3D%2730%27%20r%3D%271.4%27%2F%3E%3Ccircle%20cx%3D%2794%27%20cy%3D%2730%27%20r%3D%271.4%27%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%27%234E8F3A%27%20fill-opacity%3D%27.14%27%3E%3Ccircle%20cx%3D%2730%27%20cy%3D%2786%27%20r%3D%271.4%27%2F%3E%3Ccircle%20cx%3D%2730%27%20cy%3D%2790%27%20r%3D%271.4%27%2F%3E%3Ccircle%20cx%3D%2730%27%20cy%3D%2794%27%20r%3D%271.4%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  --esq-l:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2712%27%20height%3D%2712%27%20viewBox%3D%270%200%2012%2012%27%3E%3Cpath%20d%3D%27M0%200H3V5H7V9H12V12H0Z%27%20fill%3D%27%23D6336C%27%2F%3E%3Cpath%20d%3D%27M8.5%201L11%203.5L8.5%206L6%203.5Z%27%20fill%3D%27%2312A5A0%27%2F%3E%3C%2Fsvg%3E"); --esq-r:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2712%27%20height%3D%2712%27%20viewBox%3D%270%200%2012%2012%27%3E%3Cg%20transform%3D%27translate%2812%200%29%20scale%28-1%201%29%27%3E%3Cpath%20d%3D%27M0%200H3V5H7V9H12V12H0Z%27%20fill%3D%27%23D6336C%27%2F%3E%3Cpath%20d%3D%27M8.5%201L11%203.5L8.5%206L6%203.5Z%27%20fill%3D%27%2312A5A0%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  --greca-centro:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2728%27%20height%3D%2714%27%20viewBox%3D%270%200%2028%2014%27%3E%3Crect%20x%3D%274%27%20width%3D%2720%27%20height%3D%2714%27%20fill%3D%27%23E8E7DF%27%2F%3E%3Cpath%20d%3D%27M14%201L20%207L14%2013L8%207Z%27%20fill%3D%27%23D6336C%27%20stroke%3D%27%2310140F%27%20stroke-width%3D%271.6%27%2F%3E%3Ccircle%20cx%3D%2714%27%20cy%3D%277%27%20r%3D%271.8%27%20fill%3D%27%23F0A31B%27%2F%3E%3C%2Fsvg%3E");
+}
+/* Fondo: flor, rombo y puntadas muy tenues (≈10% de opacidad), en los huecos entre tarjetas */
+body{ background-color:var(--paper); background-image:var(--grano), var(--fondo-otomi); background-size:auto, 120px 120px; }
+
+/* Esquinas de tarjeta: escalón rosa con rombo turquesa, dentro del padding (no toca el texto) */
+.card::after{ content:''; position:absolute; left:4px; right:4px; bottom:4px; height:12px; pointer-events:none;
+  background:var(--esq-l) left bottom/12px 12px no-repeat, var(--esq-r) right bottom/12px 12px no-repeat; }
+
+/* Divisor con greca entre secciones: turquesa, se desvanece en los extremos, rombo al centro */
+hr.greca{ border:0; height:16px; margin:6px 10px 20px; background:var(--greca-centro) center/32px 16px no-repeat, var(--greca-turq) repeat-x center/32px 16px;
+  -webkit-mask:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent); mask:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent); }
+h3.grp::after{ height:10px; background:var(--greca-turq) repeat-x left center/20px 10px; }
+
+/* Estados vacíos con animalito de tenango */
+.empty .animalito{ display:block; width:88px; height:66px; margin:4px auto 10px; }
+.empty p{ margin:0 auto; max-width:30ch; }
+
+/* =====================================================================
+   TACTO: que se sienta app instalada y no página web
+   ===================================================================== */
+:root{ --ease-drawer:cubic-bezier(.32,.72,0,1); }   /* curva de hoja de iOS: arranca rápido, aterriza suave */
+html{ -webkit-tap-highlight-color:transparent; }     /* sin destello gris/azul al tocar (el * de arriba no cubre todos los casos en Android) */
+/* Controles: sin espera de doble toque y sin seleccionar su texto al dejar el dedo */
+button, summary, label.check, .chk, nav.bottom button, .pocket, .tower-pump{
+  touch-action:manipulation; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+/* Al quitar el destello, cada cosa tocable necesita su propia respuesta al presionar */
+label.check, details.planta > summary, details.fold > summary{ transition:background-color 120ms var(--ease-out); }
+label.check:active{ background:rgba(16,20,15,.05); }
+details.planta > summary:active{ background:var(--panel2); }
+
+/* Hoja inferior arrastrable */
+.sheet{ overscroll-behavior:contain; }                 /* su scroll no arrastra la página de atrás */
+.sheet-grip{ position:relative; width:44px; height:5px; margin:-6px auto 12px; border-radius:3px; background:var(--ink); opacity:.28; touch-action:none; }
+.sheet-grip::before{ content:''; position:absolute; inset:-14px -24px; }   /* zona de toque de 44px sin agrandar la barrita */
+.sheet.arrastrando, .sheet-bg.arrastrando{ transition:none !important; }   /* mientras el dedo está abajo, la hoja ES el dedo */
+
+/* Momento de alegría: capa encima de todo que nunca recibe toques */
+.fiesta{ position:fixed; inset:0; z-index:40; pointer-events:none; overflow:hidden; }
+.fiesta .pieza{ position:absolute; will-change:transform, opacity; }
+.fiesta .pieza svg{ display:block; width:100%; height:100%; overflow:visible; }
+
+/* =====================================================================
+   RENDIMIENTO
+   ===================================================================== */
+/* Ambiente en CSS y no en GSAP: no ocupa el hilo principal y se detiene solo cuando su pestaña está oculta */
+@keyframes mecerSol{ from{ transform:perspective(500px) rotateY(0); } to{ transform:perspective(500px) rotateY(32deg); } }
+@keyframes inclinarTitulo{ from{ transform:perspective(700px) rotateX(0) rotateY(0); } to{ transform:perspective(700px) rotateX(6deg) rotateY(-8deg); } }
+@keyframes mecerAve{ to{ transform:rotate(5deg); } }
+.tower-sun{ animation:mecerSol 3.4s ease-in-out infinite alternate; }
+.mast-title span:first-child{ animation:inclinarTitulo 3.2s ease-in-out infinite alternate; }
+.mast-vine .ave{ transform-box:fill-box; transform-origin:50% 100%; animation:mecerAve 1.8s ease-in-out infinite alternate; }
+/* La hoja tenía 2px de scroll lateral por el friso (::before con left/right -2px) */
+.sheet{ overflow-x:hidden; }
+/* La temperatura cuenta hacia arriba: cifras del mismo ancho para que el número no baile */
+.hero .temp{ font-variant-numeric:tabular-nums; }
